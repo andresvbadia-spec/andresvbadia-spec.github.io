@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>RP Barber</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    color: #fff;
+    background-image: url("https://images.unsplash.com/photo-1585747860715-2ba37e788b70");
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+}
+.overlay {
+    background: rgba(0,0,0,0.7);
+    min-height: 100vh;
+}
+header {
+    background: rgba(0,0,0,0.85);
+    padding: 20px;
+    text-align: center;
+}
+h1, h2 {
+    color: #f1c40f;
+}
+section {
+    max-width: 500px;
+    margin: auto;
+    padding: 30px;
+}
+form {
+    background: rgba(34,34,34,0.95);
+    padding: 20px;
+    border-radius: 8px;
+}
+label {
+    display: block;
+    margin-top: 15px;
+}
+select, input, button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 5px;
+    border-radius: 5px;
+    border: none;
+}
+button {
+    background: #f1c40f;
+    color: #000;
+    font-size: 16px;
+    margin-top: 20px;
+    cursor: pointer;
+}
+button:hover {
+    background: #d4ac0d;
+}
+footer {
+    background: rgba(0,0,0,0.85);
+    text-align: center;
+    padding: 15px;
+    margin-top: 30px;
+}
+</style>
+</head>
+
+<body>
+<div class="overlay">
+
+<header>
+    <h1>RP Barber 💈</h1>
+    <p>Estilo, precisión y actitud</p>
+</header>
+
+<section>
+<h2>📅 Reservar Cita</h2>
+
+<form onsubmit="reservarCita(event)">
+    <label>Nombre</label>
+    <input type="text" required>
+
+    <label>Tipo de servicio</label>
+    <select required>
+        <option>Corte solo – 5 €</option>
+        <option>Corte + cejas – 6 €</option>
+        <option>Corte + barba – 8 €</option>
+    </select>
+
+    <label>Día de la semana</label>
+    <select id="diaSemana" required onchange="generarHoras()">
+        <option value="">Selecciona un día</option>
+        <option value="1">Lunes</option>
+        <option value="2">Martes</option>
+        <option value="3">Miércoles</option>
+        <option value="4">Jueves</option>
+        <option value="5">Viernes</option>
+        <option value="6">Sábado</option>
+        <option value="0">Domingo</option>
+    </select>
+
+    <label>Hora</label>
+    <!-- Ahora se puede escribir la hora y usar datalist -->
+    <input list="horas" id="hora" required placeholder="Escribe la hora (ej: 17:30)">
+    <datalist id="horas"></datalist>
+
+    <button type="submit">Reservar Cita</button>
+</form>
+</section>
+
+<footer>
+© 2026 RP Barber
+</footer>
+
+</div>
+
+<script>
+const ANIO_FIJO = 2026;
+
+// Reiniciar huecos cada día
+const hoy = new Date().toISOString().split("T")[0];
+const ultimoDia = localStorage.getItem("ultimoDia");
+if (ultimoDia !== hoy) {
+    localStorage.setItem("citas", JSON.stringify({}));
+    localStorage.setItem("ultimoDia", hoy);
+}
+
+if (!localStorage.getItem("citas")) {
+    localStorage.setItem("citas", JSON.stringify({}));
+}
+
+function generarHoras() {
+    const dia = document.getElementById("diaSemana").value;
+    const horaInput = document.getElementById("hora");
+    const horasList = document.getElementById("horas");
+    horasList.innerHTML = ""; // limpiar datalist
+    horaInput.value = ""; // limpiar input
+
+    if (dia === "") return;
+
+    let inicio, fin;
+
+    // HORARIOS
+    if (dia >= 1 && dia <= 5) { // Lunes a viernes
+        inicio = 17; // 5pm
+        fin = 20;    // 8pm
+    } else { // Sábado y domingo
+        inicio = 10; // 10am
+        fin = 20;    // 8pm
+    }
+
+    const citas = JSON.parse(localStorage.getItem("citas"));
+    const clave = `${ANIO_FIJO}-${dia}`;
+    const citasDia = citas[clave] || [];
+
+    const ahora = new Date();
+    const hoyDiaSemana = ahora.getDay();
+
+    for (let h = inicio; h < fin; h++) {
+        ["00", "30"].forEach(m => {
+            const hora = `${h}:${m}`;
+
+            // Bloquear horas pasadas solo si es hoy
+            if (dia == hoyDiaSemana) {
+                const horaActual = ahora.getHours() * 60 + ahora.getMinutes();
+                const horaTurno = h * 60 + Number(m);
+                if (horaTurno <= horaActual) return;
+            }
+
+            // Agregar a datalist
+            const option = document.createElement("option");
+            option.value = hora;
+            horasList.appendChild(option);
+        });
+    }
+}
+
+function reservarCita(e) {
+    e.preventDefault();
+
+    const dia = document.getElementById("diaSemana").value;
+    const hora = document.getElementById("hora").value;
+
+    const citas = JSON.parse(localStorage.getItem("citas"));
+    const clave = `${ANIO_FIJO}-${dia}`;
+    if (!citas[clave]) citas[clave] = [];
+
+    if (citas[clave].includes(hora)) {
+        alert("Hora ocupada ❌");
+        return;
+    }
+
+    citas[clave].push(hora);
+    localStorage.setItem("citas", JSON.stringify(citas));
+    alert("Cita reservada correctamente ✅");
+
+    generarHoras();
+}
+</script>
+
+</body>
+</html>
+
+
+
